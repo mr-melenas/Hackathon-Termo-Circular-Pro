@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AquaWatt — Energía recuperada del agua de tu ducha</title>
+<meta name="description" content="Calculadora de recuperación de calor de aguas grises. Ahorro económico, energético y de CO₂ a escala vivienda, comunidad y ciudad. Datos reales para España." />
+
+<style>
+  /* ---------- Reset & base ---------- */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --bg-0:#06141d;
+    --bg-1:#0a1f2e;
+    --bg-2:#0f2c3f;
+    --ink-0:#e7f3f8;
+    --ink-1:#b9d3de;
+    --ink-2:#7c9aa8;
+    --accent:#3ad9c5;       /* turquesa */
+    --accent-2:#7cf5c8;
+    --accent-warm:#ffb86b;  /* € */
+    --accent-leaf:#9be38a;  /* CO2 */
+    --card:rgba(255,255,255,.045);
+    --card-border:rgba(255,255,255,.08);
+    --shadow:0 20px 50px rgba(0,0,0,.35);
+    --r:18px;
+    --t: cubic-bezier(.2,.8,.2,1);
+  }
+
+  html, body { height:100%; }
+  body{
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, Roboto, sans-serif;
+    color: var(--ink-0);
+    background: radial-gradient(1200px 800px at 80% -10%, #144257 0%, transparent 60%),
+                radial-gradient(900px 700px at -10% 30%, #0e3346 0%, transparent 55%),
+                linear-gradient(180deg, var(--bg-0), var(--bg-1) 60%, var(--bg-0));
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+
+  a { color: var(--accent-2); text-decoration:none; }
+  a:hover { text-decoration: underline; }
+
+  .container{ width: min(1180px, 92vw); margin: 0 auto; }
+
+  /* ---------- Animated background bubbles ---------- */
+  .bubbles{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+  .bubbles span{
+    position:absolute; bottom:-120px; width:18px; height:18px; border-radius:50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.6), rgba(58,217,197,.15) 60%, transparent 70%);
+    animation: rise linear infinite;
+    opacity:.55;
+  }
+  @keyframes rise{
+    0%{ transform: translateY(0) translateX(0) scale(.6); opacity:0; }
+    10%{ opacity:.55; }
+    100%{ transform: translateY(-110vh) translateX(40px) scale(1.2); opacity:0; }
+  }
+
+  /* ---------- Nav ---------- */
+  nav{
+    position: sticky; top:0; z-index: 50;
+    backdrop-filter: blur(14px);
+    background: rgba(6,20,29,.55);
+    border-bottom: 1px solid rgba(255,255,255,.06);
+  }
+  .nav-inner{ display:flex; align-items:center; justify-content:space-between; padding: 14px 0; }
+  .brand{ display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.2px; }
+  .brand .logo{
+    width:32px; height:32px; border-radius:9px;
+    background: conic-gradient(from 220deg, var(--accent), #1d6f8f, var(--accent-2));
+    box-shadow: 0 0 24px rgba(58,217,197,.45) inset, 0 6px 16px rgba(0,0,0,.4);
+    position: relative;
+  }
+  .brand .logo::after{
+    content:""; position:absolute; inset:6px; border-radius:6px;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.7), transparent 60%);
+  }
+  .nav-links{ display:flex; gap:22px; font-size:14px; color:var(--ink-1); }
+  .nav-links a{ color: var(--ink-1); }
+  .nav-links a:hover{ color:#fff; text-decoration:none; }
+
+  /* ---------- Hero ---------- */
+  header.hero{ position:relative; z-index:1; padding: 90px 0 70px; }
+  .hero-grid{ display:grid; grid-template-columns: 1.1fr 1fr; gap:60px; align-items:center; }
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:12px; letter-spacing:.18em; text-transform:uppercase; color:var(--accent-2);
+    background: rgba(58,217,197,.08); border:1px solid rgba(58,217,197,.25);
+    padding:6px 12px; border-radius:999px;
+  }
+  h1{
+    font-size: clamp(2.2rem, 5vw, 3.6rem);
+    line-height: 1.05; letter-spacing:-.02em; margin: 18px 0 14px;
+  }
+  h1 em{ font-style:normal; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede{ color: var(--ink-1); font-size: 1.08rem; max-width: 56ch; }
+  .hero-cta{ display:flex; gap:12px; margin-top:24px; flex-wrap:wrap; }
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    padding: 12px 18px; border-radius:12px; font-weight:600; font-size:14.5px;
+    border:1px solid transparent; cursor:pointer; transition: all .25s var(--t);
+  }
+  .btn-primary{
+    background: linear-gradient(135deg, var(--accent), #1ea692);
+    color:#03241e; box-shadow: 0 10px 30px rgba(58,217,197,.25);
+  }
+  .btn-primary:hover{ transform: translateY(-2px); box-shadow: 0 14px 34px rgba(58,217,197,.35); }
+  .btn-ghost{ background: transparent; color:var(--ink-0); border-color: rgba(255,255,255,.18); }
+  .btn-ghost:hover{ background: rgba(255,255,255,.05); }
+
+  /* Hero illustration */
+  .hero-art{
+    position:relative; width:100%; aspect-ratio: 1/1; max-width: 460px; margin-left:auto;
+    border-radius: 28px;
+    background:
+      radial-gradient(120% 100% at 0% 0%, rgba(58,217,197,.18), transparent 50%),
+      radial-gradient(120% 100% at 100% 100%, rgba(124,245,200,.12), transparent 50%),
+      linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.01));
+    border:1px solid var(--card-border);
+    overflow:hidden;
+  }
+  .hero-art svg{ width:100%; height:100%; }
+  .stat-pill{
+    position:absolute; padding:10px 14px; border-radius:14px;
+    background: rgba(6,20,29,.7); backdrop-filter: blur(8px);
+    border:1px solid var(--card-border); font-size:13px; color:var(--ink-1);
+    box-shadow: var(--shadow);
+    animation: float 5s ease-in-out infinite;
+  }
+  .stat-pill b{ color:#fff; display:block; font-size:18px; }
+  .stat-pill.p1{ top: 8%; left: -6%; }
+  .stat-pill.p2{ bottom: 14%; right: -4%; animation-delay:-2s; }
+  .stat-pill.p3{ top: 50%; left: 60%; animation-delay:-3.5s; }
+  @keyframes float { 50%{ transform: translateY(-8px); } }
+
+  /* ---------- Sections ---------- */
+  section{ position:relative; z-index:1; padding: 80px 0; }
+  .section-head{ max-width: 720px; margin-bottom: 36px; }
+  .section-head .eyebrow{ margin-bottom: 14px; }
+  h2{ font-size: clamp(1.7rem, 3.2vw, 2.4rem); line-height:1.1; letter-spacing:-.01em; }
+  h3{ font-size: 1.15rem; }
+  p.muted{ color: var(--ink-1); }
+
+  /* ---------- How it works ---------- */
+  .steps{ display:grid; grid-template-columns: repeat(4, 1fr); gap:18px; }
+  .step{
+    background: var(--card); border:1px solid var(--card-border);
+    border-radius: var(--r); padding: 20px; transition: transform .3s var(--t);
+  }
+  .step:hover{ transform: translateY(-4px); border-color: rgba(58,217,197,.4); }
+  .step .num{
+    width:36px; height:36px; border-radius:10px;
+    background: linear-gradient(135deg, rgba(58,217,197,.25), rgba(124,245,200,.1));
+    color:var(--accent-2); font-weight:700; display:grid; place-items:center; margin-bottom:12px;
+  }
+  .step h3{ margin-bottom:6px; }
+  .step p{ color: var(--ink-1); font-size: 14.5px; }
+
+  /* ---------- Calculator ---------- */
+  .calc{
+    background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015));
+    border: 1px solid var(--card-border);
+    border-radius: 28px; padding: 32px;
+    box-shadow: var(--shadow);
+  }
+  .tabs{ display:flex; gap:6px; padding:6px; border-radius: 14px;
+    background: rgba(0,0,0,.25); border:1px solid var(--card-border); width: fit-content; margin-bottom: 24px; }
+  .tab{
+    padding: 10px 18px; border-radius: 10px; font-size:14px; cursor:pointer;
+    color: var(--ink-1); border: none; background: transparent; font-weight:600;
+    transition: all .2s var(--t);
+  }
+  .tab:hover{ color:#fff; }
+  .tab.active{ background: linear-gradient(135deg, var(--accent), #1ea692); color:#03241e; }
+
+  .calc-grid{ display:grid; grid-template-columns: 1.05fr 1fr; gap: 36px; }
+
+  /* Inputs */
+  .field{ margin-bottom: 22px; }
+  .field label{ font-size: 13px; color: var(--ink-1); display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px; }
+  .field label b{ color:#fff; font-weight:600; }
+  .field input[type="range"]{
+    -webkit-appearance: none; appearance:none; width:100%; height:6px;
+    background: linear-gradient(90deg, var(--accent), #1ea692);
+    border-radius:999px; outline:none;
+  }
+  .field input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance: none; appearance: none;
+    width: 22px; height: 22px; border-radius:50%;
+    background: #fff;
+    box-shadow: 0 0 0 4px rgba(58,217,197,.25), 0 6px 14px rgba(0,0,0,.4);
+    cursor:pointer; transition: transform .15s ease;
+  }
+  .field input[type="range"]::-webkit-slider-thumb:hover{ transform: scale(1.1); }
+  .field input[type="range"]::-moz-range-thumb{
+    width: 22px; height: 22px; border-radius:50%; background:#fff; border:none;
+    box-shadow: 0 0 0 4px rgba(58,217,197,.25), 0 6px 14px rgba(0,0,0,.4);
+  }
+  .seg{ display:flex; gap:6px; padding:4px; border-radius: 10px;
+        background: rgba(0,0,0,.25); border:1px solid var(--card-border); width:fit-content; }
+  .seg button{
+    background: transparent; border:none; color:var(--ink-1); font-weight:600;
+    padding: 8px 14px; font-size: 13px; border-radius: 7px; cursor:pointer;
+  }
+  .seg button.active{ background: rgba(58,217,197,.2); color:var(--accent-2); }
+
+  /* Results */
+  .results{ display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+  .result-card{
+    background: rgba(0,0,0,.25); border:1px solid var(--card-border);
+    border-radius: 16px; padding: 18px; position:relative; overflow:hidden;
+    transition: transform .3s var(--t);
+  }
+  .result-card:hover{ transform: translateY(-3px); }
+  .result-card .icon{ font-size: 22px; margin-bottom: 8px; }
+  .result-card .label{ color: var(--ink-2); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+  .result-card .value{ font-size: 1.9rem; font-weight: 700; letter-spacing:-.02em; line-height:1.1; margin-top:4px; }
+  .result-card .unit{ color: var(--ink-1); font-size: 14px; margin-left:6px; }
+  .result-card.span2{ grid-column: span 2; }
+  .result-card .accent-bar{ position:absolute; top:0; left:0; width:100%; height:3px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .result-card.eur .accent-bar{ background: linear-gradient(90deg, var(--accent-warm), #ffd99c); }
+  .result-card.co2 .accent-bar{ background: linear-gradient(90deg, var(--accent-leaf), #d6f5b9); }
+  .result-card .sub{ color: var(--ink-1); font-size: 13px; margin-top:6px; }
+
+  .equiv{ display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-top:14px; }
+  .equiv .e{ background: rgba(255,255,255,.04); border:1px solid var(--card-border);
+    border-radius: 12px; padding: 12px; text-align:center; }
+  .equiv .e .n{ font-size: 1.25rem; font-weight: 700; }
+  .equiv .e .l{ color: var(--ink-2); font-size: 11.5px; text-transform: uppercase; letter-spacing:.1em; }
+
+  /* ---------- Communities ---------- */
+  .community-grid{ display:grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items:start; }
+  table.lb{
+    width:100%; border-collapse: collapse;
+    background: var(--card); border:1px solid var(--card-border);
+    border-radius: 16px; overflow:hidden;
+  }
+  table.lb th, table.lb td{ padding: 12px 14px; text-align:left; font-size:14px; }
+  table.lb thead{ background: rgba(0,0,0,.25); }
+  table.lb th{ color:var(--ink-2); font-weight:600; text-transform:uppercase; font-size:11.5px; letter-spacing:.12em; }
+  table.lb tbody tr{ border-top:1px solid var(--card-border); }
+  table.lb tbody tr:hover{ background: rgba(58,217,197,.05); }
+  .pos{ display:inline-block; width:24px; height:24px; line-height:24px; text-align:center;
+        background: rgba(58,217,197,.15); color:var(--accent-2); border-radius:7px; font-weight:700; font-size:12px; }
+
+  .form-card{
+    background: var(--card); border:1px solid var(--card-border);
+    border-radius: 18px; padding: 22px;
+  }
+  .form-card .field input[type="text"], .form-card .field input[type="email"], .form-card .field input[type="number"]{
+    width:100%; padding:11px 13px; font-size: 14.5px;
+    background: rgba(0,0,0,.25); color:#fff; border-radius: 10px;
+    border:1px solid var(--card-border); outline:none;
+  }
+  .form-card .field input:focus{ border-color: var(--accent); }
+  .form-row{ display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+
+  .totals{
+    display:grid; grid-template-columns: repeat(4, 1fr); gap:12px; margin-bottom:22px;
+  }
+  .totals .t{
+    background: linear-gradient(180deg, rgba(58,217,197,.08), rgba(255,255,255,.02));
+    border:1px solid var(--card-border); border-radius: 14px; padding: 16px;
+  }
+  .totals .t .v{ font-size: 1.5rem; font-weight:700; }
+  .totals .t .l{ color: var(--ink-2); font-size: 11.5px; text-transform:uppercase; letter-spacing:.12em; }
+
+  /* ---------- Footer ---------- */
+  footer{ padding: 40px 0 60px; border-top:1px solid var(--card-border); margin-top: 60px; color: var(--ink-2); font-size: 13px; }
+  footer .row{ display:flex; flex-wrap:wrap; gap: 24px; justify-content:space-between; align-items:flex-start; }
+  footer ul{ list-style:none; }
+  footer li{ margin-bottom: 4px; }
+  footer h4{ color: var(--ink-1); margin-bottom: 8px; font-size: 13px; text-transform: uppercase; letter-spacing:.1em; }
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position: fixed; bottom: 24px; right: 24px;
+    background: rgba(20, 50, 60, .95); border:1px solid var(--card-border);
+    padding: 14px 18px; border-radius: 12px; box-shadow: var(--shadow);
+    transform: translateY(120%); transition: transform .3s var(--t); z-index: 100;
+  }
+  .toast.show{ transform: translateY(0); }
+  .toast.success{ border-color: rgba(58,217,197,.5); }
+  .toast.error{ border-color: rgba(255,120,120,.5); }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 900px){
+    .hero-grid, .calc-grid, .community-grid{ grid-template-columns: 1fr; }
+    .hero-art{ margin: 0 auto; }
+    .steps{ grid-template-columns: 1fr 1fr; }
+    .totals{ grid-template-columns: 1fr 1fr; }
+    .results{ grid-template-columns: 1fr; }
+    .result-card.span2{ grid-column: auto; }
+  }
+  @media (max-width: 560px){
+    .steps{ grid-template-columns: 1fr; }
+    .nav-links{ display:none; }
+    .form-row{ grid-template-columns: 1fr; }
+  }
+
+  /* ---------- Anim ---------- */
+  @keyframes pop {
+    0%   { transform: scale(.9); opacity:0; }
+    100% { transform: scale(1); opacity:1; }
+  }
+  .reveal { animation: pop .45s var(--t) both; }
+</style>
+</head>
+<body>
+
+<!-- bubbles -->
+<div class="bubbles" aria-hidden="true">
+  <!-- 14 bubbles via JS -->
+</div>
+
+<!-- nav -->
+<nav>
+  <div class="container nav-inner">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      AquaWatt
+    </div>
+    <div class="nav-links">
+      <a href="#how">Cómo funciona</a>
+      <a href="#calc">Calculadora</a>
+      <a href="#community">Comunidades</a>
+      <a href="#sources">Datos</a>
+    </div>
+  </div>
+</nav>
+
+<!-- hero -->
+<header class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="eyebrow">Recuperación de calor de aguas grises · WWHR</span>
+      <h1>El calor que tiras por el desagüe puede <em>encender tu casa</em>.</h1>
+      <p class="lede">
+        Cada vez que te duchas, hasta el <b>30%</b> de la energía que has pagado para calentar el agua se va al desagüe. AquaWatt calcula cuánta energía, dinero y CO₂ podríamos rescatar — en tu vivienda, en tu comunidad de vecinos o a escala de toda la ciudad.
+      </p>
+      <div class="hero-cta">
+        <button class="btn btn-primary" onclick="document.getElementById('calc').scrollIntoView({behavior:'smooth'})">Probar la calculadora</button>
+        <a class="btn btn-ghost" href="#community">Ver comunidades activas</a>
+      </div>
+    </div>
+
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 460 460" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="g1" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="#7cf5c8" stop-opacity=".9"/>
+            <stop offset="100%" stop-color="#3ad9c5" stop-opacity=".2"/>
+          </linearGradient>
+          <linearGradient id="g2" x1="0" x2="1" y1="0" y2="1">
+            <stop offset="0%" stop-color="#3ad9c5"/>
+            <stop offset="100%" stop-color="#1ea692"/>
+          </linearGradient>
+        </defs>
+
+        <!-- Casa -->
+        <g transform="translate(80,90)">
+          <path d="M0 110 L150 0 L300 110 L300 250 L0 250 Z"
+                fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.18)" stroke-width="2"/>
+          <rect x="120" y="160" width="60" height="90" fill="rgba(58,217,197,.18)" stroke="rgba(58,217,197,.4)" stroke-width="2"/>
+          <rect x="40"  y="140" width="50" height="50" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
+          <rect x="210" y="140" width="50" height="50" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
+        </g>
+
+        <!-- Tubería con flujo -->
+        <path d="M230 340 Q230 380 180 380 Q120 380 120 420" stroke="url(#g2)" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <circle r="5" fill="#7cf5c8">
+          <animateMotion dur="2.4s" repeatCount="indefinite"
+            path="M230 340 Q230 380 180 380 Q120 380 120 420"/>
+        </circle>
+        <circle r="5" fill="#7cf5c8" opacity=".5">
+          <animateMotion dur="2.4s" begin="-1.2s" repeatCount="indefinite"
+            path="M230 340 Q230 380 180 380 Q120 380 120 420"/>
+        </circle>
+
+        <!-- Intercambiador -->
+        <g transform="translate(95,395)">
+          <rect x="0" y="0" width="50" height="40" rx="6" fill="url(#g1)" stroke="#7cf5c8" stroke-width="1.5"/>
+          <line x1="6" y1="10" x2="44" y2="10" stroke="#03241e" stroke-width="2"/>
+          <line x1="6" y1="20" x2="44" y2="20" stroke="#03241e" stroke-width="2"/>
+          <line x1="6" y1="30" x2="44" y2="30" stroke="#03241e" stroke-width="2"/>
+        </g>
+
+        <!-- gota -->
+        <g transform="translate(330,80)">
+          <path d="M20 0 Q40 30 40 50 a20 20 0 1 1 -40 0 Q0 30 20 0z" fill="url(#g2)" opacity=".7"/>
+        </g>
+      </svg>
+
+      <div class="stat-pill p1"><b>50%</b>energía recuperada</div>
+      <div class="stat-pill p2"><b>0,166</b>kg CO₂/kWh evitados</div>
+      <div class="stat-pill p3"><b>0,131 €</b>por kWh ahorrado</div>
+    </div>
+  </div>
+</header>
+
+<!-- how -->
+<section id="how">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Cómo funciona</span>
+      <h2>De la ducha al radiador, sin desperdiciar un grado.</h2>
+      <p class="muted">Un intercambiador de calor en el desagüe transfiere energía del agua caliente que sale hacia el agua fría que entra, precalentándola antes de que llegue al termo.</p>
+    </div>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><h3>Te duchas</h3><p>El agua sale a 38 °C, calentada desde 12 °C → 26 K de salto térmico que se llevaba el desagüe.</p></div>
+      <div class="step"><div class="num">2</div><h3>Recuperamos el calor</h3><p>Un intercambiador de doble pared (tipo WWHR vertical) extrae hasta el 65% de esa energía.</p></div>
+      <div class="step"><div class="num">3</div><h3>Pre-calienta el agua fría</h3><p>El termo o caldera arranca con agua a 22-25 °C en lugar de a 12 °C. Trabaja menos.</p></div>
+      <div class="step"><div class="num">4</div><h3>Tu factura baja</h3><p>Menos kWh, menos €, menos CO₂. Sin cambiar tus hábitos. Sin sensación de pérdida de confort.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- calculator -->
+<section id="calc">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Simulador</span>
+      <h2>Calcula tu impacto en 10 segundos.</h2>
+      <p class="muted">Datos reales para España (2026): precio PVPC, mix eléctrico REE, consumo IDAE.</p>
+    </div>
+
+    <div class="calc">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-scope="household">Vivienda</button>
+        <button class="tab" data-scope="community">Comunidad</button>
+        <button class="tab" data-scope="city">Ciudad</button>
+      </div>
+
+      <div class="calc-grid">
+        <!-- Inputs -->
+        <div>
+          <!-- Persons (household) -->
+          <div class="field" data-show="household">
+            <label>Personas en la vivienda <b><span id="v-persons">2.5</span></b></label>
+            <input type="range" id="i-persons" min="1" max="8" step="0.5" value="2.5">
+          </div>
+
+          <!-- Dwellings (community) -->
+          <div class="field" data-show="community" hidden>
+            <label>Viviendas de la comunidad <b><span id="v-dwellings">50</span></b></label>
+            <input type="range" id="i-dwellings" min="4" max="500" step="2" value="50">
+          </div>
+          <div class="field" data-show="community" hidden>
+            <label>Personas por vivienda <b><span id="v-ppd">2.5</span></b></label>
+            <input type="range" id="i-ppd" min="1" max="6" step="0.1" value="2.5">
+          </div>
+
+          <!-- City -->
+          <div class="field" data-show="city" hidden>
+            <label>Población de la ciudad <b><span id="v-population">250.000</span></b></label>
+            <input type="range" id="i-population" min="5000" max="3000000" step="5000" value="250000">
+          </div>
+
+          <!-- Efficiency (always) -->
+          <div class="field">
+            <label>Eficiencia del intercambiador <b><span id="v-efficiency">50%</span></b></label>
+            <input type="range" id="i-efficiency" min="0.20" max="0.70" step="0.01" value="0.50">
+          </div>
+
+          <!-- Energy source -->
+          <div class="field">
+            <label>Fuente que reemplaza la energía recuperada</label>
+            <div class="seg" id="seg-source">
+              <button data-v="electric" class="active">Eléctrica (PVPC)</button>
+              <button data-v="gas">Gas natural</button>
+            </div>
+          </div>
+
+          <p class="muted" style="font-size:13px;">
+            <strong>Hipótesis:</strong> 28 L ACS/persona·día (IDAE), ΔT = 26 K (12 → 38 °C),
+            agua: 4,186 kJ/kg·K. <a href="#sources">Ver fuentes</a>.
+          </p>
+        </div>
+
+        <!-- Results -->
+        <div class="results" id="results">
+          <div class="result-card kwh span2 reveal">
+            <div class="accent-bar"></div>
+            <div class="icon">⚡</div>
+            <div class="label">Energía recuperada al año</div>
+            <div class="value"><span id="r-kwh">—</span><span class="unit">kWh / año</span></div>
+            <div class="sub" id="r-kwh-day"></div>
+          </div>
+
+          <div class="result-card eur reveal">
+            <div class="accent-bar"></div>
+            <div class="icon">💶</div>
+            <div class="label">Ahorro económico</div>
+            <div class="value"><span id="r-eur">—</span><span class="unit">€ / año</span></div>
+            <div class="sub" id="r-eur-month"></div>
+          </div>
+
+          <div class="result-card co2 reveal">
+            <div class="accent-bar"></div>
+            <div class="icon">🌱</div>
+            <div class="label">CO₂ evitado</div>
+            <div class="value"><span id="r-co2">—</span><span class="unit">kg / año</span></div>
+            <div class="sub" id="r-co2-tons"></div>
+          </div>
+
+          <div class="result-card span2 reveal" style="background:rgba(0,0,0,.15);">
+            <div class="label" style="margin-bottom:8px;">Equivale a</div>
+            <div class="equiv">
+              <div class="e"><div class="n" id="e-trees">—</div><div class="l">🌳 árboles/año</div></div>
+              <div class="e"><div class="n" id="e-cars">—</div><div class="l">🚗 km no recorridos</div></div>
+              <div class="e"><div class="n" id="e-homes">—</div><div class="l">🏠 hogares 1 año</div></div>
+            </div>
+            <div class="sub" id="r-payback" style="margin-top:14px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- communities -->
+<section id="community">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">A nivel comunidad</span>
+      <h2>Súmate. La fuerza está en compartir el desagüe.</h2>
+      <p class="muted">Una sola vivienda ahorra ~50 €/año. Una comunidad de 50 viviendas multiplica eso por 50, con un coste por hogar mucho menor gracias a la instalación compartida en bajantes verticales.</p>
+    </div>
+
+    <div class="totals" id="totals">
+      <div class="t"><div class="v" id="t-comms">—</div><div class="l">Comunidades</div></div>
+      <div class="t"><div class="v" id="t-dwellings">—</div><div class="l">Viviendas activas</div></div>
+      <div class="t"><div class="v" id="t-kwh">—</div><div class="l">MWh / año</div></div>
+      <div class="t"><div class="v" id="t-co2">—</div><div class="l">t CO₂ evitados</div></div>
+    </div>
+
+    <div class="community-grid">
+      <div>
+        <h3 style="margin-bottom:14px;">Top comunidades por energía recuperada</h3>
+        <table class="lb" id="leaderboard">
+          <thead>
+            <tr><th>#</th><th>Comunidad</th><th>Ciudad</th><th style="text-align:right">Viviendas</th><th style="text-align:right">kWh / año</th><th style="text-align:right">€ / año</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="form-card">
+        <h3 style="margin-bottom:6px;">Registra tu comunidad</h3>
+        <p class="muted" style="font-size:13.5px; margin-bottom:18px;">Calcula su potencial y aparecerá en el ranking público.</p>
+        <form id="form-community">
+          <div class="field"><label>Nombre de la comunidad</label>
+            <input type="text" name="name" required placeholder="Ej.: Residencial Los Jardines"></div>
+          <div class="field"><label>Ciudad</label>
+            <input type="text" name="city" placeholder="Madrid, Valencia, ...">
+          </div>
+          <div class="form-row">
+            <div class="field"><label>Viviendas</label>
+              <input type="number" name="dwellings" min="2" max="2000" value="50" required></div>
+            <div class="field"><label>Personas/vivienda</label>
+              <input type="number" name="persons_per_dwelling" min="1" max="6" step="0.1" value="2.5" required></div>
+          </div>
+          <div class="field"><label>Email contacto (opcional)</label>
+            <input type="email" name="contact_email" placeholder="vecinos@miblock.es"></div>
+          <button class="btn btn-primary" type="submit" style="width:100%; justify-content:center;">Registrar y calcular</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- sources / footer -->
+<footer id="sources">
+  <div class="container row">
+    <div>
+      <div class="brand"><span class="logo"></span> AquaWatt</div>
+      <p style="margin-top:10px; max-width: 36ch;">
+        Open source, con datos abiertos.<br>Hackathon 2026.
+      </p>
+    </div>
+    <div>
+      <h4>Fuentes de datos</h4>
+      <ul>
+        <li><a href="https://www.idae.es" target="_blank" rel="noopener">IDAE — consumo ACS</a></li>
+        <li><a href="https://www.esios.ree.es/es/pvpc" target="_blank" rel="noopener">REE / ESIOS — PVPC</a></li>
+        <li><a href="https://www.miteco.gob.es" target="_blank" rel="noopener">MITECO — factores CO₂</a></li>
+        <li><a href="https://www.rehva.eu/rehva-journal/chapter/shower-drain-heat-recovery-an-introduction" target="_blank" rel="noopener">REHVA — WWHR</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>API</h4>
+      <ul>
+        <li><code>POST /api/calculate</code></li>
+        <li><code>GET /api/communities</code></li>
+        <li><code>POST /api/communities</code></li>
+        <li><code>GET /api/leaderboard</code></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Hipótesis</h4>
+      <ul>
+        <li>ACS: 28 L/p·día a 38 °C</li>
+        <li>η WWHR: 30–65% (def. 50%)</li>
+        <li>PVPC: 0,131 €/kWh</li>
+        <li>CO₂ mix ES: 0,166 kg/kWh</li>
+      </ul>
+    </div>
+  </div>
+  <div class="container" style="margin-top:30px; opacity:.65;">
+    © 2026 AquaWatt · El calor del agua que tiras es energía pagada dos veces.
+  </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ---------------------- bubbles ----------------------
+  (function(){
+    const wrap = document.querySelector('.bubbles');
+    for (let i=0; i<14; i++){
+      const b = document.createElement('span');
+      const size = 6 + Math.random()*22;
+      b.style.left = (Math.random()*100) + '%';
+      b.style.width = b.style.height = size + 'px';
+      b.style.animationDuration = (8 + Math.random()*12) + 's';
+      b.style.animationDelay = (-Math.random()*15) + 's';
+      b.style.opacity = .25 + Math.random()*.4;
+      wrap.appendChild(b);
+    }
+  })();
+
+  // ---------------------- API ----------------------
+  const API = {
+    calc:   (body) => fetch('/api/calculate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }).then(r=>r.json()),
+    list:   () => fetch('/api/communities').then(r=>r.json()),
+    create: (body) => fetch('/api/communities', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }).then(r=>r.json()),
+    board:  () => fetch('/api/leaderboard').then(r=>r.json()),
+  };
+
+  // ---------------------- formatters ----------------------
+  const fmt = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
+  const fmt1 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
+  const fmt2 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
+
+  // ---------------------- tabs ----------------------
+  let currentScope = 'household';
+  let currentSource = 'electric';
+
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      currentScope = t.dataset.scope;
+      document.querySelectorAll('[data-show]').forEach(el => {
+        el.hidden = el.dataset.show !== currentScope;
+      });
+      runCalc();
+    });
+  });
+
+  document.querySelectorAll('#seg-source button').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      document.querySelectorAll('#seg-source button').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      currentSource = b.dataset.v;
+      runCalc();
+    });
+  });
+
+  // ---------------------- inputs ----------------------
+  const $ = id => document.getElementById(id);
+
+  function gatherInput(){
+    const eff = parseFloat($('i-efficiency').value);
+    $('v-efficiency').textContent = Math.round(eff*100)+'%';
+
+    const body = { scope: currentScope, efficiency: eff, energy_source: currentSource };
+
+    if (currentScope === 'household'){
+      const p = parseFloat($('i-persons').value);
+      $('v-persons').textContent = fmt1.format(p);
+      body.persons = p;
+    } else if (currentScope === 'community'){
+      const d = parseInt($('i-dwellings').value, 10);
+      const ppd = parseFloat($('i-ppd').value);
+      $('v-dwellings').textContent = fmt.format(d);
+      $('v-ppd').textContent = fmt1.format(ppd);
+      body.dwellings = d; body.persons_per_dwelling = ppd;
+    } else {
+      const pop = parseInt($('i-population').value, 10);
+      $('v-population').textContent = fmt.format(pop);
+      body.population = pop;
+    }
+    return body;
+  }
+
+  // animate number from current to target
+  function animateNum(el, target, formatter, suffix=''){
+    const start = parseFloat((el.dataset.v||'0'));
+    const dur = 600; const t0 = performance.now();
+    function step(t){
+      const k = Math.min(1, (t - t0)/dur);
+      const eased = 1 - Math.pow(1-k, 3);
+      const v = start + (target - start)*eased;
+      el.textContent = formatter(v) + suffix;
+      if (k < 1) requestAnimationFrame(step);
+      else el.dataset.v = target;
+    }
+    requestAnimationFrame(step);
+  }
+
+  async function runCalc(){
+    const body = gatherInput();
+    try{
+      const r = await API.calc(body);
+      animateNum($('r-kwh'),  r.kwh_per_year,    v => fmt.format(v));
+      animateNum($('r-eur'),  r.eur_per_year,    v => fmt.format(v));
+      animateNum($('r-co2'),  r.co2_kg_per_year, v => fmt.format(v));
+      animateNum($('e-trees'),r.equivalents.trees_planted,    v => fmt.format(v));
+      animateNum($('e-cars'), r.equivalents.car_km_avoided,   v => fmt.format(v));
+      animateNum($('e-homes'),r.equivalents.homes_year_powered,v => fmt1.format(v));
+
+      $('r-kwh-day').textContent   = `≈ ${fmt2.format(r.kwh_per_day)} kWh/día · ${fmt.format(r.inputs.persons_total)} personas`;
+      $('r-eur-month').textContent = `${fmt2.format(r.eur_per_month)} € al mes`;
+      $('r-co2-tons').textContent  = `${fmt2.format(r.co2_tons_per_year)} t / año`;
+      if (r.payback_years && currentScope !== 'city'){
+        $('r-payback').textContent = `Recuperación de la inversión en ~${fmt1.format(r.payback_years)} años · Ahorro a 25 años: ${fmt.format(r.lifetime_savings_eur)} €`;
+      } else {
+        $('r-payback').textContent = `Sistema con vida útil 25 años · ahorro acumulado: ${fmt.format(r.lifetime_savings_eur)} €`;
+      }
+    }catch(e){ console.error(e); }
+  }
+
+  // events
+  ['i-persons','i-dwellings','i-ppd','i-population','i-efficiency'].forEach(id=>{
+    const el = $(id); if (el) el.addEventListener('input', runCalc);
+  });
+
+  // ---------------------- communities ----------------------
+  function showToast(msg, kind='success'){
+    const t = $('toast'); t.textContent = msg;
+    t.className = 'toast show ' + kind;
+    setTimeout(()=> t.classList.remove('show'), 3500);
+  }
+
+  async function refreshLeaderboard(){
+    const data = await API.board();
+    const tbody = document.querySelector('#leaderboard tbody');
+    tbody.innerHTML = '';
+    data.top.forEach((c, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><span class="pos">${i+1}</span></td>
+        <td><b>${c.name}</b></td>
+        <td>${c.city || '—'}</td>
+        <td style="text-align:right">${fmt.format(c.dwellings)}</td>
+        <td style="text-align:right">${fmt.format(c.kwh_per_year)}</td>
+        <td style="text-align:right">${fmt.format(c.eur_per_year)} €</td>`;
+      tbody.appendChild(tr);
+    });
+
+    $('t-comms').textContent     = fmt.format(data.totals.n);
+    $('t-dwellings').textContent = fmt.format(data.totals.dwellings);
+    $('t-kwh').textContent       = fmt1.format(data.totals.kwh / 1000);
+    $('t-co2').textContent       = fmt1.format(data.totals.co2 / 1000);
+  }
+
+  $('form-community').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const fd = new FormData(ev.target);
+    const body = Object.fromEntries(fd.entries());
+    body.dwellings = parseInt(body.dwellings, 10);
+    body.persons_per_dwelling = parseFloat(body.persons_per_dwelling);
+    try{
+      const res = await API.create(body);
+      if (res && res.kwh_per_year){
+        showToast(`✓ ${body.name}: ${fmt.format(res.kwh_per_year)} kWh/año`, 'success');
+        ev.target.reset();
+        refreshLeaderboard();
+      } else {
+        showToast(res.error || 'Error registrando', 'error');
+      }
+    }catch(e){ showToast('Error de red', 'error'); }
+  });
+
+  // ---------------------- init ----------------------
+  runCalc();
+  refreshLeaderboard();
+</script>
+</body>
+</html>

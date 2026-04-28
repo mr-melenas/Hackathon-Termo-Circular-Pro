@@ -1,0 +1,49 @@
+{
+  "version": "1.0.0",
+  "last_updated": "2026-04-28",
+  "region": "ES",
+  "sources": {
+    "acs_consumption": "IDAE - Guía técnica ACS",
+    "wwhr_efficiency": "REHVA Journal / Recoup WWHRS / MDPI Energies 2025",
+    "electricity_price": "Red Eléctrica de España - PVPC abril 2026",
+    "co2_factor": "CNMC / REE - Mix eléctrico España 2025",
+    "household_size": "INE - Encuesta continua de hogares 2024"
+  },
+  "physics": {
+    "water_density_kg_per_l": 1.0,
+    "water_specific_heat_kj_per_kg_k": 4.186,
+    "cold_water_temp_c": 12,
+    "shower_use_temp_c": 38,
+    "delta_t_k": 26
+  },
+  "consumption": {
+    "acs_liters_per_person_per_day": 28,
+    "shower_minutes_per_day": 6.5,
+    "shower_flow_lpm": 9
+  },
+  "wwhr": {
+    "efficiency_low": 0.30,
+    "efficiency_default": 0.50,
+    "efficiency_high": 0.65,
+    "system_lifetime_years": 25,
+    "install_cost_eur_per_dwelling": 850
+  },
+  "economics": {
+    "pvpc_eur_per_kwh": 0.1308,
+    "gas_eur_per_kwh": 0.0950,
+    "default_energy_source": "electric"
+  },
+  "environment": {
+    "co2_kg_per_kwh_electric": 0.166,
+    "co2_kg_per_kwh_gas": 0.252,
+    "trees_co2_absorption_kg_per_year": 22,
+    "car_km_co2_kg_per_km": 0.118
+  },
+  "scaling": {
+    "household_avg_persons": 2.5,
+    "community_avg_dwellings": 50,
+    "city_small_population": 25000,
+    "city_medium_population": 250000,
+    "city_large_population": 1500000
+  }
+}

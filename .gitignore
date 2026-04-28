@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+backend/aquawatt.db
+.DS_Store
+*.swp
+*.docx
